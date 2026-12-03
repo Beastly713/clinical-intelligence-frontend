@@ -155,10 +155,13 @@ function fmt(n: number | null | undefined, digits = 1) { return n == null || !Nu
 function formatDateTime(m: number) { return new Intl.DateTimeFormat('en-IN', { timeZone: scenario.time.timezone, day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(engine.ts(m))).replace(',', ''); }
 function formatClock(m: number) { return new Intl.DateTimeFormat('en-IN', { timeZone: scenario.time.timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(engine.ts(m))); }
 function formatSourceTime(second: number) { return `${formatDateTime(second / 60)}:${String(Math.floor(second % 60)).padStart(2, '0')}`; }
+function formatWaveTime(second: number) { return new Intl.DateTimeFormat('en-IN', { timeZone: scenario.time.timezone, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(new Date(engine.ts(second / 60))); }
 function formatElapsed(minutes: number) { const rounded = Math.max(0, Math.round(minutes)); const hours = Math.floor(rounded / 60); const mins = rounded % 60; return hours ? `${hours}h ${mins}m` : `${mins} min`; }
 function toCourseMinute(value: string) { const parsed = Date.parse(`${value}:00+05:30`); return Math.round((parsed - Date.parse(scenario.time.start)) / 60000); }
 function toDateTimeInput(m: number) { const parts = new Intl.DateTimeFormat('en-CA', { timeZone: scenario.time.timezone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(engine.ts(m))); const get = (type: string) => parts.find(p => p.type === type)?.value ?? ''; return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`; }
 function boundedRange(start: number, end: number, bounds: Range, minimum = 1): Range { const lo = Math.max(bounds[0], Math.min(start, bounds[1] - minimum)); const hi = Math.max(lo + minimum, Math.min(end, bounds[1])); return [lo, hi]; }
+function rangeInScope(current: Range, scope: Range, fallback: Range = scope): Range { return current[1] <= scope[0] || current[0] >= scope[1] ? fallback : boundedRange(current[0], current[1], scope); }
+function sameRange(a: Range, b: Range) { return a[0] === b[0] && a[1] === b[1]; }
 function padRange(r: Range) { return `${formatDateTime(r[0])} – ${formatDateTime(r[1])}`; }
 function shortTime(m: number) { return formatDateTime(m); }
 function duration(r: Range) { return formatElapsed(r[1] - r[0]); }
@@ -187,18 +190,22 @@ function MiniSparkline({ values, color = 'var(--primary)' }: { values: (number |
 
 function Chart({ option, className = '', onInit }: { option: echarts.EChartsOption; className?: string; onInit?: (chart: echarts.ECharts) => void }) {
   const node = useRef<HTMLDivElement>(null);
+  const chart = useRef<echarts.ECharts | null>(null);
+  const optionRef = useRef(option);
   const onInitRef = useRef(onInit);
+  optionRef.current = option;
   onInitRef.current = onInit;
   useEffect(() => {
     if (!node.current) return;
-    const chart = echarts.init(node.current, undefined, { renderer: 'canvas' });
-    chart.setOption(option, true);
-    onInitRef.current?.(chart);
-    const resize = () => chart.resize();
-    window.addEventListener('resize', resize);
-    const observer = new ResizeObserver(resize);
+    chart.current = echarts.init(node.current, undefined, { renderer: 'canvas' });
+    chart.current.setOption(optionRef.current, { notMerge: true });
+    onInitRef.current?.(chart.current);
+    const observer = new ResizeObserver(() => chart.current?.resize());
     observer.observe(node.current);
-    return () => { observer.disconnect(); window.removeEventListener('resize', resize); chart.dispose(); };
+    return () => { observer.disconnect(); chart.current?.dispose(); chart.current = null; };
+  }, []);
+  useEffect(() => {
+    chart.current?.setOption(option, { notMerge: true, lazyUpdate: true });
   }, [option]);
   return <div ref={node} className={`chart ${className}`} />;
 }
@@ -207,9 +214,15 @@ function WavePlot({ channel, unit, color, label, startSecond, endSecond, state }
   const ref = useRef<HTMLDivElement>(null);
   const plot = useRef<uPlot | null>(null);
   const [message, setMessage] = useState('');
+  const start = Math.max(0, startSecond ?? endSecond - 20);
+  const dataRef = useRef<[number[], (number | null)[]]>([[0], [null]]);
   useEffect(() => {
     if (!ref.current) return;
-    const start = Math.max(0, startSecond ?? endSecond - 20);
+    plot.current = new uPlot({ width: ref.current.clientWidth || 420, height: 140, legend: { show: false }, scales: { x: { time: false } }, series: [{}, { label, stroke: color, width: 1.2 }], axes: [{ stroke: '#8393a0', grid: { stroke: '#edf1f4', width: 1 }, font: '11px Inter', values: (_u, vals) => vals.map(v => formatWaveTime(Number(v))) }, { stroke: '#8393a0', grid: { stroke: '#edf1f4', width: 1 }, font: '11px Inter', size: 52, label: unit }], cursor: { drag: { x: true, y: false } } }, dataRef.current, ref.current);
+    return () => { plot.current?.destroy(); plot.current = null; };
+  }, []);
+  useEffect(() => {
+    if (!plot.current) return;
     const nominalRate = channel === 'ECG' ? 128 : channel === 'EDA' ? 4 : channel === 'TEMP' || channel === 'ENV' ? 1 : 80;
     const displayRate = Math.max(1, Math.min(nominalRate, Math.floor(3000 / Math.max(1, endSecond - start))));
     const raw = waveform.read(channel, start, endSecond, state, { rate: displayRate, maxPoints: 3000 });
@@ -221,18 +234,28 @@ function WavePlot({ channel, unit, color, label, startSecond, endSecond, state }
     });
     const has = ys.some(v => v != null);
     setMessage(has ? '' : 'Unavailable for this source interval');
-    if (!plot.current) {
-      plot.current = new uPlot({ width: ref.current.clientWidth || 420, height: 140, legend: { show: false }, scales: { x: { time: false } }, series: [{}, { label, stroke: color, width: 1.2 }], axes: [{ stroke: '#8393a0', grid: { stroke: '#edf1f4', width: 1 }, font: '11px Inter', values: (_u, vals) => vals.map(v => formatClock(Number(v) / 60)) }, { stroke: '#8393a0', grid: { stroke: '#edf1f4', width: 1 }, font: '11px Inter', size: 52, label: unit }], cursor: { drag: { x: true, y: false } } }, [xs, ys], ref.current);
-    } else {
-      plot.current.setData([xs, ys]);
-      plot.current.setSize({ width: ref.current.clientWidth || 420, height: 140 });
-    }
-    const resize = () => plot.current?.setSize({ width: ref.current?.clientWidth || 420, height: 140 });
-    window.addEventListener('resize', resize);
-    return () => window.removeEventListener('resize', resize);
-  }, [channel, startSecond, endSecond, state, color, label, unit]);
-  useEffect(() => () => { plot.current?.destroy(); plot.current = null; }, []);
-  return <div className="wave-wrap"><div ref={ref} className="wave-plot" />{message && <div className="wave-message">{message}</div>}</div>;
+    dataRef.current = [xs, ys];
+    plot.current.setData(dataRef.current);
+    // Keep a fixed 20-second domain even when the reader returns a sparse/null tail.
+    plot.current.setScale('x', { min: start, max: endSecond });
+    if (plot.current.axes[1]) plot.current.axes[1].label = unit;
+  }, [channel, start, endSecond, state, color, label, unit]);
+  useEffect(() => {
+    if (!ref.current) return;
+    let lastWidth = ref.current.clientWidth || 420;
+    const resize = () => {
+      const width = ref.current?.clientWidth || 420;
+      if (plot.current && width !== lastWidth) {
+        lastWidth = width;
+        plot.current.setSize({ width, height: 140 });
+      }
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(ref.current);
+    resize();
+    return () => observer.disconnect();
+  }, []);
+  return <div className="wave-wrap"><div ref={ref} className="wave-plot" data-waveform-channel={channel} data-waveform-start={start} data-waveform-end={endSecond} />{message && <div className="wave-message">{message}</div>}</div>;
 }
 
 function MetricStrip() {
@@ -257,13 +280,36 @@ function MetricStrip() {
   </div>;
 }
 
+function LiveMeasurementStrip({ state }: { state: EvidenceState }) {
+  const latestMinute = engine.completed(state) - 1;
+  const row = latestMinute >= 0 ? engine.project(latestMinute, state) : null;
+  const metrics = [
+    ['ECG HR', row?.hr, 'bpm', 'ECG · accepted minute', 'var(--ecg)', 1],
+    ['PPG pulse', row?.pulse, 'bpm', 'Optical · accepted minute', 'var(--ppg)', 1],
+    ['Skin conductance', row?.eda, 'µS', 'EDA · accepted minute', 'var(--eda)', 2],
+    ['Wrist movement', row?.move_w, 'g', 'IMU-W · accepted minute', 'var(--motion-wrist)', 3],
+    ['Skin temperature', row?.skin, '°C', 'TMP117 · accepted minute', 'var(--skin)', 1],
+  ] as const;
+  return <div className="live-measurements" aria-label="Latest accepted physiological measurements">
+    {metrics.map(([label, value, unit, meta, color, digits]) => <div className="live-measurement" key={label}>
+      <div className="live-measurement-head"><span>{label}</span><i style={{ background: color }} /></div>
+      <div className="live-measurement-value">{fmt(value, digits)} <small>{unit}</small></div>
+      <div className="live-measurement-meta">{meta}<br />{row ? `Updated ${formatDateTime(row.m)} IST` : 'No accepted observation'}</div>
+    </div>)}
+  </div>;
+}
+
 function ScopeControls() {
-  const { period, set } = useApp();
+  const { period, viewport, selectedInterval, set } = useApp();
   const options: { id: Period; label: string; range: Range }[] = [
     { id: '1h', label: '1 hour', range: [4260, 4320] }, { id: '6h', label: '6 hours', range: [3960, 4320] },
     { id: '24h', label: 'Last 24 hours', range: [2880, 4320] }, { id: 'course', label: 'Full course', range: [0, 4320] },
   ];
-  return <div className="scope-control">{options.map(o => <button key={o.id} type="button" className={period === o.id ? 'active' : ''} onClick={() => set({ period: o.id, range: o.range, selectedInterval: o.id === '24h' ? [3002, 3005] : o.range })}>{o.label}</button>)}</div>;
+  return <div className="scope-control">{options.map(o => <button key={o.id} type="button" className={period === o.id ? 'active' : ''} onClick={() => {
+    const fallbackInterval: Range = [o.range[0], Math.min(o.range[0] + 5, o.range[1])];
+    const nextSelected = o.id === '24h' ? [3002, 3005] as Range : rangeInScope(selectedInterval, o.range, fallbackInterval);
+    set({ period: o.id, range: o.range, viewport: rangeInScope(viewport, o.range), selectedInterval: rangeInScope(nextSelected, o.range, fallbackInterval) });
+  }}>{o.label}</button>)}</div>;
 }
 
 function SectionHeader({ eyebrow, title, subtitle, actions }: { eyebrow?: string; title: string; subtitle?: string; actions?: React.ReactNode }) {
@@ -345,14 +391,16 @@ function LayerToggle({ label, active, onClick, color }: { label: string; active:
 function CourseNavigator() {
   const { evidence, viewport, range, set } = useApp();
   const rows = useMemo(() => engine.observations(evidence, [0, 4320]), [evidence]);
+  const chartState = useRef({ rows, viewport, range });
+  chartState.current = { rows, viewport, range };
   const option = useMemo<echarts.EChartsOption>(() => ({ animation: false, grid: { left: 2, right: 2, top: 4, bottom: 4 }, xAxis: { type: 'category', data: rows.map(r => r.m), show: false }, yAxis: { min: 60, max: 112, show: false }, series: [{ type: 'line', data: rows.map(r => r.hr), showSymbol: false, connectNulls: false, lineStyle: { color: '#087b78', width: 1 }, markArea: { silent: true, itemStyle: { color: 'rgba(114,81,181,.18)', borderColor: '#7251b5', borderWidth: 1 }, data: [[{ xAxis: viewport[0] }, { xAxis: viewport[1] }]] } }] }), [rows, viewport]);
   const onInit = (chart: echarts.ECharts) => {
-    chart.off('datazoom');
     chart.on('datazoom', () => {
+      const current = chartState.current;
       const zoom = ((chart.getOption().dataZoom as any[] | undefined)?.[0] as any) ?? {};
-      const resolve = (value: any) => rows.find(r => r.m === Number(value))?.m ?? rows[Math.max(0, Math.min(rows.length - 1, Math.round(Number(value))))]?.m ?? viewport[0];
-      const next = boundedRange(resolve(zoom.startValue), resolve(zoom.endValue), range);
-      if (next[0] !== viewport[0] || next[1] !== viewport[1]) set({ viewport: next });
+      const resolve = (value: any) => current.rows.find(r => r.m === Number(value))?.m ?? current.rows[Math.max(0, Math.min(current.rows.length - 1, Math.round(Number(value))))]?.m ?? current.viewport[0];
+      const next = boundedRange(resolve(zoom.startValue), resolve(zoom.endValue), current.range);
+      if (!sameRange(next, current.viewport)) set({ viewport: next });
     });
   };
   const interactiveOption = useMemo<echarts.EChartsOption>(() => ({ ...option, dataZoom: [{ type: 'inside', xAxisIndex: 0, startValue: viewport[0], endValue: viewport[1], filterMode: 'none' }, { type: 'slider', xAxisIndex: 0, height: 12, bottom: 0, startValue: viewport[0], endValue: viewport[1], showDataShadow: false, brushSelect: false, borderColor: '#dfe7ee', fillerColor: 'rgba(8,123,120,.18)', handleStyle: { color: '#087b78' } }] }), [option, viewport]);
@@ -363,6 +411,8 @@ function TimelineChart() {
   const { evidence, range, viewport, selectedInterval, set } = useApp();
   const rows = useMemo(() => engine.observations(evidence, range), [evidence, range]);
   const visibleRows = useMemo(() => engine.observations(evidence, viewport), [evidence, viewport]);
+  const chartState = useRef({ rows, viewport, range });
+  chartState.current = { rows, viewport, range };
   const opt = useMemo<echarts.EChartsOption>(() => {
     const x = rows.map(r => r.m);
     const names = ['ECG HR', 'PPG pulse', 'Conductance', 'Chest movement', 'Wrist movement', 'Skin temp'];
@@ -381,15 +431,15 @@ function TimelineChart() {
     return { animation: false, grid: grids, xAxis: xAxes as any, yAxis: yAxes as any, series: series as any, tooltip: { trigger: 'axis', axisPointer: { type: 'line' } }, axisPointer: { link: [{ xAxisIndex: 'all' }] }, dataZoom: [{ type: 'inside', xAxisIndex: names.map((_, i) => i), startValue: viewport[0], endValue: viewport[1], filterMode: 'none' }, { type: 'slider', xAxisIndex: names.map((_, i) => i), height: 12, bottom: 2, startValue: viewport[0], endValue: viewport[1], showDataShadow: false, brushSelect: false, fillerColor: 'rgba(8,123,120,.14)', handleStyle: { color: '#087b78' } }] };
   }, [rows, selectedInterval, evidence.recovered, viewport]);
   const onInit = (chart: echarts.ECharts) => {
-    chart.off('datazoom');
     chart.on('datazoom', () => {
+      const current = chartState.current;
       const zoom = ((chart.getOption().dataZoom as any[] | undefined)?.[0] as any) ?? {};
-      const resolve = (value: any) => rows.find(r => r.m === Number(value))?.m ?? rows[Math.max(0, Math.min(rows.length - 1, Math.round(Number(value))))]?.m ?? viewport[0];
-      const next = boundedRange(resolve(zoom.startValue), resolve(zoom.endValue), range);
-      if (next[0] !== viewport[0] || next[1] !== viewport[1]) set({ viewport: next });
+      const resolve = (value: any) => current.rows.find(r => r.m === Number(value))?.m ?? current.rows[Math.max(0, Math.min(current.rows.length - 1, Math.round(Number(value))))]?.m ?? current.viewport[0];
+      const next = boundedRange(resolve(zoom.startValue), resolve(zoom.endValue), current.range);
+      if (!sameRange(next, current.viewport)) set({ viewport: next });
     });
   };
-  return <div className="timeline-chart-wrap"><CourseNavigator /><Chart option={opt} onInit={onInit} className="timeline-chart" /><div className="timeline-labels">{['ECG HR', 'PPG pulse', 'Conductance', 'Chest movement', 'Wrist movement', 'Skin temp'].map((x, i) => <span key={x}><i className={`legend-dot ${['ecg', 'ppg', 'eda', 'motion-c', 'motion-w', 'skin'][i]}`} /><b>{x}</b><small>{['bpm', 'bpm', 'µS', 'g', 'g', '°C'][i]}</small></span>)}</div><div className="timeline-footer"><Pill tone="purple">Selected {shortTime(selectedInterval[0])}–{shortTime(selectedInterval[1])}</Pill><Pill tone={evidence.recovered ? 'green' : 'amber'}>{evidence.recovered ? 'Wrist originals accessible' : 'Wrist access pending 10:05–10:07'}</Pill><span>{visibleRows.filter(r => r.margin !== null).length} eligible minutes in viewport · {duration(viewport)} viewport</span><div className="timeline-actions"><Button onClick={() => set({ selectedInterval: viewport })}>Select viewport</Button><Button onClick={() => set({ viewport: [2995, 3015], selectedInterval: [3002, 3005] })}>Reset</Button></div></div><TimelineRangeControls /><HistoricalWaveformInspector evidence={evidence} interval={selectedInterval} /></div>;
+  return <div className="timeline-chart-wrap"><CourseNavigator /><Chart option={opt} onInit={onInit} className="timeline-chart" /><div className="timeline-labels">{['ECG HR', 'PPG pulse', 'Conductance', 'Chest movement', 'Wrist movement', 'Skin temp'].map((x, i) => <span key={x}><i className={`legend-dot ${['ecg', 'ppg', 'eda', 'motion-c', 'motion-w', 'skin'][i]}`} /><b>{x}</b><small>{['bpm', 'bpm', 'µS', 'g', 'g', '°C'][i]}</small></span>)}</div><div className="timeline-footer"><Pill tone="purple">Selected {shortTime(selectedInterval[0])}–{shortTime(selectedInterval[1])}</Pill><Pill tone={evidence.recovered ? 'green' : 'amber'}>{evidence.recovered ? 'Wrist originals accessible' : 'Wrist access pending 10:05–10:07'}</Pill><span>{visibleRows.filter(r => r.margin !== null).length} eligible minutes in viewport · {duration(viewport)} viewport</span><div className="timeline-actions"><Button onClick={() => set({ selectedInterval: viewport })}>Select viewport</Button><Button onClick={() => set({ viewport: rangeInScope([2995, 3015], range), selectedInterval: rangeInScope([3002, 3005], range, [range[0], Math.min(range[0] + 5, range[1])]) })}>Reset</Button></div></div><TimelineRangeControls /><HistoricalWaveformInspector evidence={evidence} interval={selectedInterval} /></div>;
 }
 
 function TimelineRangeControls() {
@@ -418,31 +468,32 @@ function HistoricalWaveformInspector({ evidence, interval }: { evidence: Evidenc
   const endSecond = Math.min(interval[1] * 60, startSecond + 60);
   const state = useMemo(() => ({ ...evidence, cursor: Math.max(evidence.cursor, endSecond / 60) }), [evidence, endSecond]);
   const details = channel === 'ECG' ? { label: 'ECG · lead I-like', unit: 'mV', color: '#087b78' } : channel === 'EDA' ? { label: 'Skin conductance', unit: 'µS', color: '#8a4d85' } : { label: `Optical · ${channel}`, unit: 'ADC', color: '#2467a7' };
-  return <details className="historical-wave-inspector"><summary><span><Waves size={14} /> Inspect raw waveform</span><small>Bounded to {formatElapsed((endSecond - startSecond) / 60)} · {formatSourceTime(startSecond)}–{formatSourceTime(endSecond)}</small><ChevronDown size={14} /></summary><div className="raw-wave-controls"><span>Source channel</span>{['ECG', 'green_pd1', 'red_pd1', 'EDA'].map(id => <button key={id} type="button" className={channel === id ? 'active' : ''} onClick={() => setChannel(id)}>{id === 'green_pd1' ? 'PPG green' : id === 'red_pd1' ? 'PPG red' : id}</button>)}</div><WavePlot channel={channel} unit={details.unit} color={details.color} label={details.label} startSecond={startSecond} endSecond={endSecond} state={state} /></details>;
+  return <details className="historical-wave-inspector"><summary><span><Waves size={14} /> Inspect raw waveform</span><small>Bounded to {formatElapsed((endSecond - startSecond) / 60)} · {formatSourceTime(startSecond)}–{formatSourceTime(endSecond)}</small><ChevronDown size={14} /></summary><div className="raw-wave-controls"><span>Source channel</span>{['ECG', 'green_pd1', 'red_pd1', 'EDA'].map(id => <button key={id} type="button" className={channel === id ? 'active' : ''} onClick={() => setChannel(id)}>{id === 'green_pd1' ? 'PPG green' : id === 'red_pd1' ? 'PPG red' : id}</button>)}</div><WavePlot key={channel} channel={channel} unit={details.unit} color={details.color} label={details.label} startSecond={startSecond} endSecond={endSecond} state={state} /></details>;
 }
 
-function EpisodeInspection({ group, kind = 'M1' }: { group: Episode | null; kind?: 'M1' | 'HR' }) {
+function EpisodeInspection({ group, kind = 'M1', threshold }: { group: Episode | null; kind?: 'M1' | 'HR'; threshold: number }) {
   const { evidence, openDrawer } = useApp();
   if (!group) return <div className="panel episode-inspection empty-inspection"><div className="empty-icon"><Target size={18} /></div><h3>Select an episode</h3><p>Choose a queue item to inspect its as-used evidence, input vector and source support.</p></div>;
   const rows = group.members.map(m => engine.project(m, evidence)).filter(Boolean);
-  const option: echarts.EChartsOption = { animation: false, grid: { left: 42, right: 12, top: 18, bottom: 22 }, xAxis: { type: 'category', data: rows.map(r => shortTime(r!.m)), axisLabel: { color: '#718292', fontSize: 10 } }, yAxis: { min: kind === 'HR' ? 70 : -0.5, max: kind === 'HR' ? 112 : 3, name: kind === 'HR' ? 'bpm' : 'margin', nameTextStyle: { color: '#718292', fontSize: 9 }, splitLine: { lineStyle: { color: '#eef2f5' } }, axisLabel: { color: '#718292', fontSize: 10 } }, series: [{ type: 'bar', data: rows.map(r => kind === 'HR' ? r!.hr : r!.margin), itemStyle: { color: kind === 'HR' ? '#b27a2a' : '#7251b5' }, barMaxWidth: 20 }, { type: 'line', data: rows.map(() => kind === 'HR' ? 95 : 0), symbol: 'none', lineStyle: { color: '#9eacb8', type: 'dashed' } }] };
+  const option: echarts.EChartsOption = { animation: false, grid: { left: 42, right: 12, top: 18, bottom: 22 }, xAxis: { type: 'category', data: rows.map(r => shortTime(r!.m)), axisLabel: { color: '#718292', fontSize: 10 } }, yAxis: { min: kind === 'HR' ? 70 : -0.5, max: kind === 'HR' ? 112 : 3, name: kind === 'HR' ? 'bpm' : 'margin', nameTextStyle: { color: '#718292', fontSize: 9 }, splitLine: { lineStyle: { color: '#eef2f5' } }, axisLabel: { color: '#718292', fontSize: 10 } }, series: [{ type: 'bar', data: rows.map(r => kind === 'HR' ? r!.hr : r!.margin), itemStyle: { color: kind === 'HR' ? '#b27a2a' : '#7251b5' }, barMaxWidth: 20 }, { type: 'line', data: rows.map(() => kind === 'HR' ? threshold : 0), symbol: 'none', lineStyle: { color: '#9eacb8', type: 'dashed' } }] };
   return <div className="panel episode-inspection"><div className="inspection-heading"><div><div className="eyebrow">{shortTime(group.interval[0])}–{shortTime(group.interval[1])} · {kind === 'HR' ? 'independent threshold rule' : group.epoch}</div><h3>Episode inspection</h3></div><Pill tone={kind === 'HR' ? 'amber' : 'purple'}>{kind === 'HR' ? 'HR rule' : 'Learned'}</Pill></div><div className="inspection-metrics"><div><b>{kind === 'HR' ? fmt(group.peak, 0) : fmt(group.cumulative, 2)}</b><span>{kind === 'HR' ? 'Peak<br />bpm' : 'Cumulative<br />margin-min'}</span></div><div><b>{kind === 'HR' ? fmt(rows.reduce((n, r) => n + (r?.hr ?? 0), 0) / Math.max(1, rows.length), 0) : fmt(group.peak, 2)}</b><span>Mean<br />{kind === 'HR' ? 'bpm' : 'margin'}</span></div><div><b>{group.minutes}/{group.minutes}</b><span>Qualified<br />minutes</span></div></div><div className="mini-chart-title">{kind === 'HR' ? 'Minute-level HR · independent deterministic review' : 'Minute-level margin · positive bars are learned pattern support'}</div><Chart option={option} className="mini-chart" /><div className="input-table"><div className="table-caption">Constituent inputs <Pill tone="blue">PPG gate {rows.filter(r => (r?.ppg_qualified ?? 0) >= 5).length}/{rows.length}</Pill></div><table><thead><tr><th>Minute</th><th>HR</th><th>ΔHR</th><th>ΔEDA</th><th>Endpoint Δ</th></tr></thead><tbody>{rows.map(r => <tr key={r!.m}><td>{shortTime(r!.m)}</td><td>{fmt(r!.hr, 0)}</td><td>{fmt(r!.vector?.[1], 1)}</td><td>{fmt(r!.vector?.[2], 2)}</td><td>{fmt(r!.vector?.[3], 2)}</td></tr>)}</tbody></table></div><div className="inspection-footer"><span>{group.actual_support_seconds.ecg}s ECG / {group.actual_support_seconds.wrist}s wrist access</span><button type="button" className="text-button" onClick={() => openDrawer(group.interval, kind === 'HR' ? 'Q06' : 'Q04')}>Inspect sources <ArrowUpRight size={14} /></button></div><Button variant="primary" className="full-button" onClick={() => openDrawer(group.interval, kind === 'HR' ? 'Q06' : 'Q04')}>Investigate selected episode <ArrowUpRight size={15} /></Button></div>;
 }
 
 function MonitoringTimeline() {
   const { evidence, viewport, range, selectedEpisodeId, sort, set, openDrawer, markedIntervals, rule } = useApp();
   const [layers, setLayers] = useState({ assessment: true, events: true, learned: true, hr: true, recording: true });
+  const [layersOpen, setLayersOpen] = useState(false);
   const [queueKind, setQueueKind] = useState<'M1' | 'HR'>('M1');
   const hrGroups = engine.groups(evidence, viewport, { kind: 'HR', ...rule });
   const learned = engine.groups(evidence, viewport);
   const selected = useMemo(() => { const source = queueKind === 'HR' ? engine.groups(evidence, range, { kind: 'HR', ...rule }) : engine.groups(evidence, range); return source.find(g => g.id === selectedEpisodeId) ?? engine.rank(source, queueKind === 'HR' && sort === 'cumulative' ? 'peak' : sort)[0] ?? null; }, [evidence, range, selectedEpisodeId, sort, queueKind, rule]);
   const assessmentMarkers = engine.assessments(evidence).filter(a => a.recording[0] >= viewport[0] && a.recording[0] < viewport[1]);
-  return <div className="monitor-layout"><div className="monitor-main"><div className="panel timeline-panel"><SectionHeader eyebrow="Synchronized longitudinal evidence · Day 3" title="Physiological timeline" subtitle={`${padRange(viewport)} · ${duration(viewport)}`} actions={<div className="toolbar"><Button onClick={() => set({ viewport: [2995, 3015] })}><SlidersHorizontal size={14} /> Layers</Button><IconButton label="Zoom out" onClick={() => set({ viewport: boundedRange(viewport[0] - 5, viewport[1] + 5, range) })}>−</IconButton><IconButton label="Zoom in" onClick={() => set({ viewport: boundedRange(viewport[0] + 2, viewport[1] - 2, range) })}>+</IconButton><Button onClick={() => set({ viewport: [2995, 3015], selectedInterval: [3002, 3005] })}>Reset</Button></div>} />
-        <div className="layer-row"><LayerToggle label="Assessments" active={layers.assessment} onClick={() => setLayers(x => ({ ...x, assessment: !x.assessment }))} color="var(--clinical)" /><LayerToggle label="Clinical events" active={layers.events} onClick={() => setLayers(x => ({ ...x, events: !x.events }))} color="var(--clinical)" /><LayerToggle label="Learned pattern" active={layers.learned} onClick={() => setLayers(x => ({ ...x, learned: !x.learned }))} color="var(--learned)" /><LayerToggle label="HR rule" active={layers.hr} onClick={() => setLayers(x => ({ ...x, hr: !x.hr }))} color="var(--deterministic)" /><LayerToggle label="Recording continuity" active={layers.recording} onClick={() => setLayers(x => ({ ...x, recording: !x.recording }))} color="#b0a17d" /></div>
+  return <div className="monitor-layout"><div className="monitor-main"><div className="panel timeline-panel"><SectionHeader eyebrow="Synchronized longitudinal evidence · Day 3" title="Physiological timeline" subtitle={`${padRange(viewport)} · ${duration(viewport)}`} actions={<div className="toolbar"><Button onClick={() => setLayersOpen(open => !open)} className={layersOpen ? 'is-active' : ''}><Layers3 size={14} /> Layers</Button><IconButton label="Zoom out" onClick={() => set({ viewport: boundedRange(viewport[0] - 5, viewport[1] + 5, range) })}>−</IconButton><IconButton label="Zoom in" onClick={() => set({ viewport: boundedRange(viewport[0] + 2, viewport[1] - 2, range) })}>+</IconButton><Button onClick={() => set({ viewport: rangeInScope([2995, 3015], range), selectedInterval: rangeInScope([3002, 3005], range, [range[0], Math.min(range[0] + 5, range[1])]) })}>Reset</Button></div>} />
+        {layersOpen && <div className="layer-row"><LayerToggle label="Assessments" active={layers.assessment} onClick={() => setLayers(x => ({ ...x, assessment: !x.assessment }))} color="var(--clinical)" /><LayerToggle label="Clinical events" active={layers.events} onClick={() => setLayers(x => ({ ...x, events: !x.events }))} color="var(--clinical)" /><LayerToggle label="Learned pattern" active={layers.learned} onClick={() => setLayers(x => ({ ...x, learned: !x.learned }))} color="var(--learned)" /><LayerToggle label="HR rule" active={layers.hr} onClick={() => setLayers(x => ({ ...x, hr: !x.hr }))} color="var(--deterministic)" /><LayerToggle label="Recording continuity" active={layers.recording} onClick={() => setLayers(x => ({ ...x, recording: !x.recording }))} color="#b0a17d" /></div>}
         <div className="event-lanes"><div><span>Assessment / reference</span><div>{layers.assessment && assessmentMarkers.map(a => <i key={a.id} className="assessment-marker" style={{ left: `${pct(a.recording[0] - viewport[0], viewport[1] - viewport[0])}%` }} title={`${a.id} · ${a.condition}`}>{a.id}</i>)}</div></div><div><span>Clinical event</span><div>{layers.events && engine.assertions(evidence).filter(a => a.occurrence_time[0] >= viewport[0] && a.occurrence_time[0] < viewport[1]).map(a => <i key={a.id} className={a.action_status === 'completed' ? 'med' : ''} style={{ left: `${pct(a.occurrence_time[0] - viewport[0], viewport[1] - viewport[0])}%` }} title={a.quote} />)}</div></div><div><span>Learned pattern</span><div>{layers.learned && learned.map(g => <i key={g.id} className="lane-bar purple" style={{ left: `${pct(g.interval[0] - viewport[0], viewport[1] - viewport[0])}%`, width: `${Math.max(2, pct(g.minutes, viewport[1] - viewport[0]))}%` }} />)}</div></div><div><span>HR review rule</span><div>{layers.hr && hrGroups.map(g => <i key={g.id} className="lane-bar amber" style={{ left: `${pct(g.interval[0] - viewport[0], viewport[1] - viewport[0])}%`, width: `${Math.max(2, pct(g.minutes, viewport[1] - viewport[0]))}%` }} />)}</div></div>{layers.recording && <div><span>Recording continuity</span><RecordingContinuityLane evidence={evidence} viewport={viewport} /></div>}</div>
         <TimelineChart />
         <div className="timeline-bottom-actions"><Button onClick={() => window.location.assign('/recording')}><Archive size={14} /> Inspect recording</Button><Button onClick={() => set({ markedIntervals: [...markedIntervals, useApp.getState().selectedInterval] })}><Target size={14} /> Mark for review</Button><Button variant="primary" onClick={() => openDrawer(useApp.getState().selectedInterval)}>Investigate interval <ArrowUpRight size={14} /></Button><span>Selected: {duration(useApp.getState().selectedInterval)} · true gaps remain unavailable</span></div>
-      </div></div><aside className="monitor-side"><div className="panel queue-side-panel"><div className="tab-row"><button type="button" className={queueKind === 'M1' ? 'active' : ''} onClick={() => setQueueKind('M1')}>Learned pattern</button><button type="button" className={queueKind === 'HR' ? 'active' : ''} onClick={() => setQueueKind('HR')}>HR rule</button></div>{queueKind === 'HR' && <div className="rule-controls"><label>Threshold <input type="number" min="50" max="180" value={rule.threshold} onChange={e => set({ rule: { ...rule, threshold: Math.max(50, Math.min(180, Number(e.target.value) || 0)) } })} /></label><label><input type="checkbox" checked={rule.movement === 'low'} onChange={e => set({ rule: { ...rule, movement: e.target.checked ? 'low' : 'any' } })} /> Low movement only</label></div>}<QueuePanel compact kind={queueKind} /></div><EpisodeInspection group={selected} kind={queueKind} /></aside></div>;
+      </div></div><aside className="monitor-side"><div className="panel queue-side-panel"><div className="tab-row"><button type="button" className={queueKind === 'M1' ? 'active' : ''} onClick={() => setQueueKind('M1')}>Learned pattern</button><button type="button" className={queueKind === 'HR' ? 'active' : ''} onClick={() => setQueueKind('HR')}>HR rule</button></div>{queueKind === 'HR' && <div className="rule-controls"><label>Threshold <input type="number" min="50" max="180" value={rule.threshold} onChange={e => set({ rule: { ...rule, threshold: Math.max(50, Math.min(180, Number(e.target.value) || 0)) } })} /></label><label><input type="checkbox" checked={rule.movement === 'low'} onChange={e => set({ rule: { ...rule, movement: e.target.checked ? 'low' : 'any' } })} /> Low movement only</label></div>}<QueuePanel compact kind={queueKind} /></div><EpisodeInspection group={selected} kind={queueKind} threshold={rule.threshold} /></aside></div>;
 }
 
 function LiveWaveforms() {
@@ -451,6 +502,7 @@ function LiveWaveforms() {
   const [channel, setChannel] = useState('green_pd1');
   const [contextChannel, setContextChannel] = useState('IMU-W');
   const endSecond = livePaused ? (livePausedAt ?? acquisition) : acquisition;
+  const complete = acquisition >= MAX_ACQUISITION_SECONDS;
   const waveformState = useMemo(() => ({ ...evidence, cursor: endSecond / 60 }), [evidence, endSecond]);
   const context = contextChannel === 'TEMP' ? { label: 'Skin temperature', unit: '°C', color: '#a34e45', meta: 'Wrist · TMP117 · 1 Hz' } : contextChannel === 'ENV' ? { label: 'Ambient temperature', unit: '°C', color: '#526b7d', meta: 'Wrist · ambient sensor · 1 Hz' } : contextChannel === 'IMU-C' ? { label: 'Chest movement · az', unit: 'g', color: '#805b24', meta: 'Chest · ICM-42688-P · 200 Hz' } : { label: 'Wrist movement · az', unit: 'g', color: '#a47639', meta: 'Wrist · ICM-42688-P · 200 Hz' };
   const cards = [
@@ -459,11 +511,16 @@ function LiveWaveforms() {
     { channel: 'EDA', label: 'Skin conductance', unit: 'µS', color: '#8a4d85', meta: 'Wrist · tinyGSR v3 · 4 Hz' },
     { channel: contextChannel, ...context },
   ];
-  return <div className="live-view"><div className="connection-strip"><div><span className="live-dot" />Both devices connected</div><span>Virtual clock · {formatDateTime(endSecond / 60)} IST</span><span>Acquisition {formatSourceTime(acquisition)}</span><span>{acquisition >= MAX_ACQUISITION_SECONDS ? 'Recording complete' : `Tail through ${formatElapsed(acquisition / 60)}`} · {Math.floor(acquisition / 60)} complete minutes</span><Button onClick={() => livePaused ? set({ livePaused: false, livePausedAt: null }) : set({ livePaused: true, livePausedAt: getAcquisitionSeconds() })}>{livePaused ? <Play size={14} /> : <Pause size={14} />}{livePaused ? 'Resume display' : 'Pause display'}</Button></div><div className="live-controls"><label>Optical channel <select value={channel} onChange={e => setChannel(e.target.value)}>{['green_pd1', 'green_pd2', 'red_pd1', 'red_pd2', 'ir_pd1', 'ir_pd2'].map(x => <option key={x}>{x}</option>)}</select></label><label>Context signal <select value={contextChannel} onChange={e => setContextChannel(e.target.value)}>{['IMU-W', 'IMU-C', 'TEMP', 'ENV'].map(x => <option key={x}>{x}</option>)}</select></label><Pill tone={livePaused ? 'amber' : 'green'}>{livePaused ? 'Display paused · acquisition continues' : acquisition >= MAX_ACQUISITION_SECONDS ? 'Recording complete' : 'Live display'}</Pill><span>20 s synchronized window · cursor {formatSourceTime(endSecond)}</span></div><div className="wave-grid">{cards.map(c => <div className="panel wave-card" key={c.channel}><div className="wave-head"><div><h3>{c.label}</h3><p>{c.meta}</p></div><Pill tone="blue">{c.unit}</Pill></div><WavePlot channel={c.channel} unit={c.unit} color={c.color} label={c.label} endSecond={endSecond} state={waveformState} /><div className="wave-foot"><span>Window end {formatSourceTime(endSecond)}</span><span>Quality {c.channel === channel && !['TEMP', 'ENV', 'IMU-C', 'IMU-W'].includes(c.channel) && !engine.project(engine.completed(evidence) - 1, evidence)?.pulse ? 'limited' : c.channel === 'TEMP' || c.channel === 'ENV' ? 'context only' : 'accepted'}</span></div></div>)}</div><div className="panel live-note"><Info size={15} /><span>Pause freezes this display window only. The shared evidence clock and recording state continue independently; raw gaps remain null and no beat markers are inferred.</span></div></div>;
+  return <div className="live-view"><div className="connection-strip"><div><span className="live-dot" />Both devices connected</div><span>Virtual clock · {formatDateTime(endSecond / 60)} IST</span><span>Acquisition {formatSourceTime(acquisition)}</span><span>{complete ? 'Recording complete' : `Tail through ${formatElapsed(acquisition / 60)}`} · {Math.floor(acquisition / 60)} complete minutes</span><Button onClick={() => livePaused ? set({ livePaused: false, livePausedAt: null }) : set({ livePaused: true, livePausedAt: getAcquisitionSeconds() })}>{livePaused ? <Play size={14} /> : <Pause size={14} />}{livePaused ? 'Resume display' : 'Pause display'}</Button></div><div className="live-controls"><label>Optical channel <select value={channel} onChange={e => setChannel(e.target.value)}>{['green_pd1', 'green_pd2', 'red_pd1', 'red_pd2', 'ir_pd1', 'ir_pd2'].map(x => <option key={x}>{x}</option>)}</select></label><label>Context signal <select value={contextChannel} onChange={e => setContextChannel(e.target.value)}>{['IMU-W', 'IMU-C', 'TEMP', 'ENV'].map(x => <option key={x}>{x}</option>)}</select></label><Pill tone={livePaused ? 'amber' : 'green'}>{livePaused ? complete ? 'Display paused · recording complete' : 'Display paused · acquisition continues' : complete ? 'Recording complete' : 'Live display'}</Pill><span>20 s synchronized window · cursor {formatSourceTime(endSecond)}</span></div><LiveMeasurementStrip state={waveformState} /><div className="wave-grid">{cards.map(c => <div className="panel wave-card" key={c.channel}><div className="wave-head"><div><h3>{c.label}</h3><p>{c.meta}</p></div><Pill tone="blue">{c.unit}</Pill></div><WavePlot channel={c.channel} unit={c.unit} color={c.color} label={c.label} endSecond={endSecond} state={waveformState} /><div className="wave-foot"><span>Window end {formatSourceTime(endSecond)}</span><span>Quality {c.channel === channel && !['TEMP', 'ENV', 'IMU-C', 'IMU-W'].includes(c.channel) && !engine.project(engine.completed(evidence) - 1, evidence)?.pulse ? 'limited' : c.channel === 'TEMP' || c.channel === 'ENV' ? 'context only' : 'accepted'}</span></div></div>)}</div><div className="panel live-note"><Info size={15} /><span>Pause freezes this display window only. The shared evidence clock and recording state continue independently; raw gaps remain null and no beat markers are inferred.</span></div></div>;
 }
 
 function Monitoring() {
-  const { monitorTab, set, openDrawer, range } = useApp();
+  const { monitorTab, set, openDrawer, range, viewport, selectedInterval } = useApp();
+  useEffect(() => {
+    const nextViewport = rangeInScope(viewport, range);
+    const nextSelected = rangeInScope(selectedInterval, range, [range[0], Math.min(range[0] + 5, range[1])]);
+    if (!sameRange(nextViewport, viewport) || !sameRange(nextSelected, selectedInterval)) set({ viewport: nextViewport, selectedInterval: nextSelected });
+  }, [range, viewport, selectedInterval, set]);
   return <main className="page monitoring-page"><div className="page-heading compact-heading"><div><div className="eyebrow">Synchronized longitudinal evidence · Day 3</div><h1>Monitoring</h1><p>One course timeline, independent rule findings and raw source inspection</p></div><div className="heading-actions"><div className="segmented"><button type="button" className={monitorTab === 'timeline' ? 'active' : ''} onClick={() => set({ monitorTab: 'timeline' })}>Timeline</button><button type="button" className={monitorTab === 'live' ? 'active' : ''} onClick={() => set({ monitorTab: 'live' })}>Live</button></div><Button onClick={() => openDrawer(range)} variant="primary">Investigate interval <ArrowUpRight size={14} /></Button></div></div>{monitorTab === 'timeline' ? <MonitoringTimeline /> : <LiveWaveforms />}</main>;
 }
 
@@ -692,11 +749,17 @@ function AcquisitionStatus() {
   return <span><b>{formatDateTime(minute)} IST</b><small>{complete ? 'Recording complete · ' : 'UTC+05:30 · '}{formatElapsed(minute)} recorded course</small></span>;
 }
 
+function RecordingStatus({ sidebar = false }: { sidebar?: boolean }) {
+  const complete = useAcquisitionClock() >= MAX_ACQUISITION_SECONDS;
+  if (sidebar) return <div className={`connected ${complete ? 'complete' : ''}`}><i />{complete ? 'Recording complete' : 'Recording active'}</div>;
+  return <span className={`active-status ${complete ? 'complete' : ''}`}><i />{complete ? 'Recording complete' : 'Monitoring active'}</span>;
+}
+
 function AppShell() {
   const { evidence, presenterOpen, set } = useApp();
   const location = useLocation();
   useEffect(() => { const onKey = (e: KeyboardEvent) => { if (e.altKey && e.shiftKey && e.key.toLowerCase() === 'd') { e.preventDefault(); set({ presenterOpen: !useApp.getState().presenterOpen }); } if (e.key === 'Escape') { const state = useApp.getState(); if (state.drawer.open) set({ drawer: { ...state.drawer, open: false } }); else if (state.presenterOpen) set({ presenterOpen: false }); } }; window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey); }, [set]);
-  return <div className="app-shell"><AcquisitionClockBridge evidence={evidence} /><aside className="sidebar"><div className="brand"><div className="brand-mark"><Activity size={22} /></div><div><strong>Clinical Intelligence</strong><span>AUD/SUD monitoring</span></div></div><div className="nav-label">Workspace</div><nav>{navItems.map(item => { const Icon = item.icon; return <Link key={item.path} to={item.path} className={location.pathname === item.path ? 'active' : ''}><Icon size={17} /><span>{item.label}</span></Link>; })}</nav><div className="sidebar-footer"><div className="connected"><i />Recording active</div><span>Chest & wrist connected</span><span>Evidence revision {evidence.revision}</span><button type="button" className="presenter-hint" onClick={() => set({ presenterOpen: true })}><Settings2 size={13} /> Presenter controls</button></div></aside><div className="app-content"><header className="context-header"><div className="case-chip"><span>{initials()}</span><div><b>{patient.display}</b><small>{patient.age} yrs · {patient.sex[0].toUpperCase() + patient.sex.slice(1)} · Supervised withdrawal</small></div></div><div className="header-status"><span className="active-status"><i />Monitoring active</span><AcquisitionStatus /><Pill tone="amber">{engine.coverage(evidence, [2880, 4320]).wrist_pending}s wrist originals pending</Pill></div></header><Routes><Route path="/overview" element={<Overview />} /><Route path="/monitoring" element={<Monitoring />} /><Route path="/assessments" element={<Assessments />} /><Route path="/clinical-records" element={<Records />} /><Route path="/handoff" element={<Handoff />} /><Route path="/recording" element={<Recording />} /><Route path="*" element={<Navigate to="/overview" replace />} /></Routes></div><EvidenceDrawer /><PresenterPanel /></div>;
+  return <div className="app-shell"><AcquisitionClockBridge evidence={evidence} /><aside className="sidebar"><div className="brand"><div className="brand-mark"><Activity size={22} /></div><div><strong>Clinical Intelligence</strong><span>AUD/SUD monitoring</span></div></div><div className="nav-label">Workspace</div><nav>{navItems.map(item => { const Icon = item.icon; return <Link key={item.path} to={item.path} className={location.pathname === item.path ? 'active' : ''}><Icon size={17} /><span>{item.label}</span></Link>; })}</nav><div className="sidebar-footer"><RecordingStatus sidebar /><span>Chest & wrist connected</span><span>Evidence revision {evidence.revision}</span><button type="button" className="presenter-hint" onClick={() => set({ presenterOpen: true })}><Settings2 size={13} /> Presenter controls</button></div></aside><div className="app-content"><header className="context-header"><div className="case-chip"><span>{initials()}</span><div><b>{patient.display}</b><small>{patient.age} yrs · {patient.sex[0].toUpperCase() + patient.sex.slice(1)} · Supervised withdrawal</small></div></div><div className="header-status"><RecordingStatus /><AcquisitionStatus /><Pill tone="amber">{engine.coverage(evidence, [2880, 4320]).wrist_pending}s wrist originals pending</Pill></div></header><Routes><Route path="/overview" element={<Overview />} /><Route path="/monitoring" element={<Monitoring />} /><Route path="/assessments" element={<Assessments />} /><Route path="/clinical-records" element={<Records />} /><Route path="/handoff" element={<Handoff />} /><Route path="/recording" element={<Recording />} /><Route path="*" element={<Navigate to="/overview" replace />} /></Routes></div><EvidenceDrawer /><PresenterPanel /></div>;
 }
 
 createRoot(document.getElementById('root')!).render(<BrowserRouter><AppShell /></BrowserRouter>);
