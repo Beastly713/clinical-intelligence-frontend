@@ -1,0 +1,11 @@
+Stage 3 fixture verification
+$ python generate_fixtures.py
+Generated 4365 minute records, 32 assertions, 15 documents, 5 assessments
+S0 {'requested_seconds': 86400, 'chest_recorded': 86400, 'chest_access': 86400, 'chest_verified': 86400, 'wrist_recorded': 86390, 'wrist_access': 86270, 'wrist_verified': 86150, 'wrist_pending': 120, 'wrist_archive_deficit': 240, 'joint_ecg_ppg_access': 86270, 'model_eligible_minutes': 1433, 'requested_minutes': 1440, 'model_candidate_minutes': 1440} [([3002, 3005], 4.8), ([3007, 3010], 3.5)]
+S2 {'requested_seconds': 86400, 'chest_recorded': 86400, 'chest_access': 86400, 'chest_verified': 86400, 'wrist_recorded': 86390, 'wrist_access': 86390, 'wrist_verified': 86270, 'wrist_pending': 0, 'wrist_archive_deficit': 120, 'joint_ecg_ppg_access': 86390, 'model_eligible_minutes': 1435, 'requested_minutes': 1440, 'model_candidate_minutes': 1440} [([3002, 3010], 12.6)]
+S3 {'requested_seconds': 86400, 'chest_recorded': 86400, 'chest_access': 86400, 'chest_verified': 86400, 'wrist_recorded': 86390, 'wrist_access': 86390, 'wrist_verified': 86390, 'wrist_pending': 0, 'wrist_archive_deficit': 0, 'joint_ecg_ppg_access': 86390, 'model_eligible_minutes': 1435, 'requested_minutes': 1440, 'model_candidate_minutes': 1440} [([3002, 3010], 12.6)]
+$ python verify_fixtures.py
+PASS: 32,500 assertions across 4,365 minute records, 6 snapshots, 10 question recipes, 32 source assertions.
+Scope: fixture integrity and arithmetic only; not clinical validation, DSP or deployed model testing.
+$ node verify_waveforms.mjs
+PASS: 57 waveform checks (repeatability, sample access, recovery, gap retention, EDA and ECG consistency).

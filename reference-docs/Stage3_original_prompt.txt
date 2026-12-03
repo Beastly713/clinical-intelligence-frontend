@@ -1,0 +1,680 @@
+# Stage 3 — Patient Journey, Shared Dataset and Interconnected Demonstration Scenarios
+
+## 1. Context and source documents
+
+I am developing a premium, high-fidelity clinician-facing frontend for an AUD/SUD Objective Monitoring and Clinical Intelligence System.
+
+The research, system architecture, technical mechanisms and experimental results have already been established. The current objective is to translate this substantial body of work into a sophisticated, functional and compelling interactive application for evaluation by research mentors.
+
+Three authoritative documents are attached:
+
+1. **AUD/SUD Clinical Intelligence — Final Integrated Blueprint v1.9**
+2. **Stage 1 — Clinician Workspace: Functional Scope**
+3. **Stage 2 — Clinician Workspace: Visual Identity & Experience Design**
+
+Read all three documents in their entirety and understand their relationships thoroughly before proceeding.
+
+The blueprint establishes the scientific and technical authority. Stage 1 establishes the functional scope and interaction contracts. Stage 2 establishes the selected visual experience and presentation direction.
+
+These decisions are finalized. Do not reopen previously settled architectural, functional or visual design decisions unnecessarily.
+
+We are now completing:
+
+**Stage 3 — Patient Journey, Shared Dataset and Interconnected Demonstration Scenarios.**
+
+## 2. Fundamental objective
+
+Construct a complete, clinically coherent, physiologically plausible and computationally consistent fictional patient monitoring course that supplies the data and scenarios required by the entire clinician-facing application.
+
+This is not a task to generate generic mock data, populate dashboards with arbitrary numbers, or independently invent examples for individual features.
+
+The objective is to create a **single interconnected demonstration environment** in which:
+
+- Every visualization has meaningful underlying data.
+- Every calculation has identifiable and consistent inputs.
+- Every clinical event belongs to a coherent patient journey.
+- Every investigation produces meaningful, evidence-supported results.
+- Every major interaction demonstrates an actual capability of the solution.
+- Changes to shared evidence have coherent downstream consequences.
+- Every important contribution established in the blueprint becomes demonstrable through the application.
+
+The resulting dataset must be sufficiently rich to support the entire Stage 1 functional specification and Stage 2 visual specification without requiring Codex to invent substantial additional data or clinical scenarios during implementation.
+
+## 3. Evaluation priorities
+
+The application will primarily be demonstrated to research mentors with limited evaluation time.
+
+Keep the following priorities central throughout this task:
+
+- The application should communicate the substantial research and engineering effort undertaken over several months.
+- Mentors should understand the purpose, value and distinctive capabilities of the solution within the first few minutes.
+- The project must feel like a premium clinical intelligence product, not a conventional undergraduate dashboard.
+- The mentors particularly appreciate exceptional UI/UX, sophisticated graphical interfaces, interactive plots, meaningful visualizations and visually demonstrable technical mechanisms.
+- The dataset must enable the visual experience established in Stage 2 to reach its full potential.
+- Technical sophistication should become observable through meaningful interactions rather than lengthy explanations or architecture diagrams.
+- The application must demonstrate an interconnected clinical workflow, not isolated research components.
+- The objective is to maximize the quality and impact of the evaluation, with the aim of securing an A grade.
+
+The patient journey and dataset should actively support these objectives.
+
+A visually rich dataset with coherent clinical and physiological relationships is essential. However, do not manufacture exaggerated physiological behavior, artificial clinical conclusions or scientifically unsupported findings merely to make the visualizations attractive.
+
+## 4. Research and preparation requirements
+
+Before constructing the patient journey:
+
+- Thoroughly examine the blueprint's sensing architecture, recording semantics, signal processing, quality criteria, personalization, physiological ML, D1, D2, D3 and evidence revision contracts.
+- Examine every destination, visualization, interaction and acceptance requirement established in Stages 1 and 2.
+- Research authoritative medical and scientific literature concerning supervised alcohol withdrawal, its typical temporal progression, physiological manifestations, clinical observations and monitoring workflows.
+- Research realistic characteristics of ECG, PPG, DC EDA, IMU, skin-surface temperature and their relevant artifacts and contextual variations.
+- Establish plausible relationships between physiological observations, movement, documented symptoms, assessments and clinical interventions.
+- Use authoritative clinical guidelines, peer-reviewed literature and relevant physiological datasets wherever appropriate.
+
+Research should directly inform the scenario and fixture construction. Do not turn this task into an unnecessarily extensive literature review.
+
+Distinguish literature-supported physiological and clinical plausibility from fictional patient-specific values and deliberately constructed demonstration fixtures.
+
+## 5. Construct the complete patient journey
+
+Develop one richly detailed fictional patient undergoing approximately three days of supervised alcohol withdrawal monitoring, followed by a live monitoring tail.
+
+Define the patient's identity, relevant clinical background, monitoring context, course start, timezone, documented time since last alcohol consumption where relevant, and the clinical purpose of monitoring.
+
+Construct a complete chronological narrative incorporating:
+
+- Initial presentation and commencement of monitoring.
+- Initial guided seated assessment and reference establishment.
+- Repeated follow-up assessments.
+- Periods of relatively stable physiology.
+- Physiologically informative episodes and within-person changes.
+- Documented activity, rest and movement-related variation.
+- Attributed patient-reported symptoms.
+- Clinician and nursing observations.
+- Relevant documented medication and intervention events.
+- Changes in symptoms and physiological observations over time.
+- Periods of missing, delayed or physiologically unqualified evidence.
+- Recording continuity and subsequent recovery.
+- The clinical circumstances at the application's default opening state.
+
+Ensure the clinical course is plausible, nuanced and sufficiently interesting to investigate.
+
+Do not assume that all physiological changes reflect withdrawal. Include plausible variations associated with movement, environmental context, documented clinical events and other observable circumstances, while preserving uncertainty concerning their causes.
+
+Do not introduce severe complications, emergency scenarios or dramatic clinical deterioration merely for visual effect.
+
+Provide an exact master chronology with timestamps, intervals, event descriptions, physiological characteristics, documentary sources and associated system behaviors.
+
+The chronology must be the foundation of every subsequent fixture.
+
+## 6. Construct the shared physiological dataset
+
+Design a single authoritative longitudinal dataset spanning the complete patient course.
+
+It must support all relevant frontend views, including:
+
+- Overview metric values and sparklines.
+- Full-course and scoped longitudinal trends.
+- Live streaming waveforms.
+- Historical raw waveform inspection.
+- Synchronized multimodal visualization.
+- Personal reference comparisons.
+- Learned-pattern margin visualization.
+- Deterministic feature-rule findings.
+- Recording availability and quality visualization.
+- D2 investigations and D3 handoffs.
+
+### 6.1 Physiological modalities
+
+Include the appropriate measurements established by the blueprint:
+
+- Chest ECG and derived heart rate.
+- Accepted beat/RR evidence and appropriately qualified HRV.
+- Wrist multichannel PPG and derived pulse rate.
+- DC electrodermal activity and conductance measurements.
+- Appropriate EDA level, endpoint and qualified temporal features.
+- Independent chest and wrist accelerometer/gyroscope observations.
+- Movement intensity and qualified oscillatory-motion descriptors.
+- Local skin-surface temperature.
+- Ambient temperature and humidity.
+
+Preserve their actual measurement meanings, units, acquisition rates, sensor identities and quality semantics.
+
+Do not introduce unsupported measurements such as SpO2, core body temperature or clinical tremor severity.
+
+### 6.2 Physiological behavior
+
+Construct realistic longitudinal variations at multiple timescales:
+
+- Multi-day physiological trends.
+- Within-day fluctuations.
+- Gradual transitions.
+- Short physiological responses.
+- Sustained informative intervals.
+- Movement-associated changes.
+- Differences between seated assessments and passive observations.
+- Modality-specific artifacts and quality changes.
+- Periods of stable, relatively uneventful recording.
+
+Avoid generic sine-wave datasets, independent random signals, unrealistic abrupt transitions and excessive artificial correlation between modalities.
+
+The resulting data should produce sophisticated, visually informative charts while remaining physiologically plausible.
+
+### 6.3 Data resolution and storage economy
+
+Use a computationally economical representation appropriate for a standalone browser application.
+
+Do not materialize three days of full-resolution raw ECG, PPG and IMU recordings unnecessarily.
+
+Instead, establish one deterministic data-generation contract covering:
+
+- Complete longitudinal feature records.
+- The exact non-overlapping 60-second model observation grid.
+- Required higher-resolution feature observations.
+- Representative historical waveform segments.
+- Deterministically generated raw waveforms for supported drill-down intervals.
+- A consistent rolling live waveform stream.
+- Sample support, timing and quality metadata.
+
+Use shared physiological parameters, episode definitions and fixed random seeds so that raw waveform representations, displayed metrics and derived feature fixtures do not contradict each other.
+
+Where raw traces are illustrative generated representations rather than inputs passed through the production signal-processing pipeline, explicitly establish this in the fixture contract. Do not misrepresent prepared features as independently validated signal-processing results.
+
+Define exact timestamps, values, generation parameters, sampling rates, units, quality states and source relationships.
+
+## 7. Construct the personalization and assessment dataset
+
+Provide a complete set of guided assessments and reference-related observations.
+
+Include:
+
+- An initial valid seated assessment.
+- Multiple valid follow-up seated assessments.
+- A clinically meaningful matched-assessment comparison.
+- Passive observations relative to the same named reference.
+- A deliberately limited assessment demonstrating the distinction between general descriptive reference availability and classifier-reference eligibility.
+- A guided assessment available for completion during the live demonstration.
+- A supported new-reference selection scenario with appropriate epoch behavior.
+
+For every assessment, define the actual acclimatization and recording intervals, documented condition, adherence, interruptions, measurement support and source evidence.
+
+Follow the blueprint's exact distinction between:
+
+**General descriptive reference**
+
+Median of accepted, compatible non-overlapping feature estimates.
+
+**Classifier-specific reference**
+
+Mean of qualified minute-level HR summaries and mean of qualified minute-level EDA medians from the five-minute recording interval, requiring at least three of five original paired-qualified slots.
+
+Provide exact constituent observations, accepted and excluded slots, numerical reference values, signed follow-up differences and comparison eligibility.
+
+Ensure that completing an assessment, comparing assessments and selecting a new reference have meaningful consequences within the shared evidence model.
+
+Do not retroactively change the reference identity of historical observations.
+
+## 8. Construct the M1 learned physiological episode dataset
+
+Design a rich collection of physiologically informative intervals that showcases the actual purpose of M1: personalized multimodal physiological episode discovery and prioritization.
+
+Follow the blueprint's exact model input contract:
+
+`[H_w, H_w − H_r, G_w − G_r, G_last − G_first]`
+
+Preserve the distinction between model predictors, the PPG qualification gate and contextual measurements.
+
+For each supported model window, provide:
+
+- Exact minute interval.
+- Qualified ECG HR.
+- EDA median and endpoint values.
+- Named classifier reference and version.
+- Calculated four-feature input vector.
+- Required qualification and applicability states.
+- Prepared model output or margin.
+- Threshold decision.
+- Supporting observation and source IDs.
+
+If the actual frozen model package is unavailable, use explicitly defined fictional prepared model outputs for the demonstration. Do not invent a deployed model threshold, claim actual model execution or represent fictional scores as measured predictions.
+
+Construct a meaningful distribution of episodes, including:
+
+- Sustained learned-pattern episodes.
+- Short episodes with comparatively high peak margins.
+- An isolated qualifying minute.
+- Earlier compatible occurrences suitable for recurrence investigation.
+- Movement-associated intervals requiring contextual interpretation.
+- Elevated HR intervals that do not qualify under M1.
+- M1-positive intervals that do not satisfy the demonstration's deterministic HR rule.
+- Intervals with accepted ECG but unavailable M1 evidence due to the PPG gate.
+- A recovery-dependent episode that changes after delayed wrist recordings become accessible.
+
+There must be sufficient variation for cumulative-margin, peak-margin, duration and recency sorting to produce meaningfully different review orders.
+
+Use the exact blueprint rules for:
+
+- Fixed non-overlapping 60-second windows.
+- Margin ≥ 0 as the qualifying predicate.
+- Zero permitted grouping gap.
+- Group splitting at missing, unavailable, negative or incompatible windows.
+- Reference/model/configuration epoch boundaries.
+- Retention of isolated qualifying windows.
+- Cumulative margin-minute ranking.
+- Peak, mean, duration and coverage calculations.
+- Stable ranking and tie-breaking.
+
+Calculate the expected episode groups, ranking components and alternate ordering from the constituent observations.
+
+M1 must remain a learned physiological-pattern review mechanism, not a clinical risk, urgency or withdrawal severity score.
+
+## 9. Construct deterministic feature-rule scenarios
+
+Provide a clinician-configurable deterministic physiological review rule consistent with Stage 1.
+
+Define a useful default HR threshold and optional movement constraint, explicitly as demonstration review filters rather than clinical thresholds.
+
+Construct the underlying observations so that applying and modifying this rule produces meaningful findings.
+
+Ensure that:
+
+- Some deterministic findings overlap M1 episodes.
+- Some deterministic findings are not prioritized by M1.
+- Some learned episodes do not satisfy the deterministic rule.
+- Both mechanisms operate on the same patient timeline.
+- Their distinct predicates produce independently inspectable results.
+
+Calculate expected results for representative threshold and context-filter changes.
+
+The objective is to visually demonstrate why learned multivariate pattern discovery and deterministic physiological review are complementary capabilities.
+
+## 10. Construct clinical documentation and D1 fixtures
+
+Create realistic fictional source documents and structured clinical records belonging to the same patient course.
+
+Include sufficient diversity through:
+
+- Admission or initial assessment documentation.
+- Nursing and clinician progress notes.
+- Attributed patient symptom reports.
+- Structured medication and intervention records.
+- Follow-up observations.
+- A new narrative note supplied for interactive import during the demonstration.
+
+Write the actual source text for these documents.
+
+For supported D1 extraction fixtures, define exact atomic assertions with:
+
+- Stable source, mention and occurrence IDs.
+- Original wording and exact source spans.
+- Clinical concept.
+- Experiencer and source attribution.
+- Assertion status.
+- Occurrence and documentation times.
+- Time precision or uncertainty bounds.
+- Action status.
+- Structural and semantic-support status.
+- Clinician-review state.
+- Occurrence identity where supported.
+
+Include meaningful examples distinguishing:
+
+- Reported symptoms from observed signs.
+- Medication ordered from medication administered.
+- Held or uncompleted actions from completed actions.
+- Approximate symptom-onset times from exact documented events.
+- Negative or uncertain assertions.
+- Multiple source mentions of the same supported occurrence.
+- A reviewed correction that retains the previous version.
+
+Design one particularly compelling D1 demonstration in which importing, inspecting, correcting and publishing a supplied note adds meaningful clinical evidence to the shared timeline and subsequently affects D2 or D3.
+
+Ensure source-span highlighting, duplicate handling, source resolution and timeline publication can work directly from the prepared fixtures.
+
+Do not invent extraction results for arbitrary unknown documents.
+
+## 11. Construct D2 investigation scenarios
+
+Create a coherent collection of clinically meaningful investigations spanning all four supported question families:
+
+- Q1 — Observation and coverage.
+- Q2 — Named personal-reference comparison.
+- Q3 — Episodes and recurrence.
+- Q4 — Clinical chronology and event-anchored investigation.
+
+Provide approximately 8–12 carefully selected questions in total, with sufficient variation across question families, patient periods and selected evidence contexts.
+
+Prioritize a smaller number of sophisticated and meaningful investigations over dozens of shallow questions.
+
+For each question, specify:
+
+- Natural-language question and useful supported wording variations.
+- Entry point in the application.
+- Effective patient, interval, reference and evidence-revision scope.
+- Relevant source observations and clinical assertions.
+- Typed evidence operations and parameters.
+- Required calculations.
+- Expected computed facts and numerical results.
+- Answerability and relevant limitations.
+- Expected readable answer.
+- Supporting visualizations or tables.
+- Exact resolvable evidence links.
+
+Ensure the investigation dataset supports:
+
+- Selected-episode analysis.
+- Multimodal physiological interpretation.
+- Matched-assessment comparison.
+- Passive descriptive comparison.
+- Historical recurrence under a compatible rule.
+- Deterministic episode investigation.
+- Event-bounded investigation using supported clinical anchors.
+- An investigation involving uncertain clinical-event timing.
+- A meaningful coverage limitation.
+- A saved investigation whose current-data counterpart changes following recording recovery.
+- A suitable response to unsupported questions.
+
+Use the blueprint's four typed operation families and evidence-grounding principles.
+
+Expected answers are verification fixtures, not independent hardcoded responses. The eventual application should calculate its findings from the active shared records.
+
+The D2 experience should feel like a sophisticated clinical evidence investigation tool rather than a generic chatbot.
+
+## 12. Construct D3 longitudinal handoff scenarios
+
+Develop a representative clinician handoff generated from an independently selected evidence bundle.
+
+Define:
+
+- Suitable review periods and clinical focuses.
+- Evidence-selection policies.
+- Included and excluded evidence categories.
+- Monitoring coverage and relevant limitations.
+- Key physiological observations and changes.
+- Named assessment comparisons.
+- Relevant learned and deterministic episodes.
+- Clinical chronology and documented intervention statuses.
+- Supported temporal associations.
+- Claim-level evidence references.
+
+Provide at least one fully specified example handoff and expected changes under an alternate scope or revised evidence state.
+
+Ensure the handoff includes clinically relevant evidence that is not necessarily M1-positive and does not depend on a prior D2 investigation.
+
+The handoff should be substantial, readable, professionally organized and source-grounded.
+
+Define the state transitions required to demonstrate generation, inspection, editing, saving, approval, export and subsequent revision.
+
+Approval must remain attached to the specific artifact revision.
+
+Independently exported handoffs must identify the fictional case.
+
+## 13. Construct recording integrity, quality and recovery scenarios
+
+Design a compelling recording-reconstruction scenario that makes the upstream architecture's contributions visibly understandable.
+
+Establish the underlying recording evidence for:
+
+- Independent chest and wrist source recording.
+- Native clock domains and mapping information.
+- Source block identities and representative digests.
+- Actual sample and stream descriptors.
+- Source inventory.
+- Current processing access.
+- Verified archival availability.
+- Historical receipt and custody states.
+- Recording quality and downstream feature qualification.
+
+Follow the blueprint's L0–L4 semantics.
+
+Provide a meaningful delayed-wrist-recording scenario in which:
+
+1. The wrist node continues durable local recording during a connectivity interruption.
+2. Original recordings are temporarily unavailable to downstream processing.
+3. A corresponding interval is visible as pending or unavailable.
+4. Affected physiological measurements and model windows are unavailable.
+5. Relevant M1 episodes are initially split or ranked differently.
+6. Connectivity and original-record recovery occur.
+7. Previously unavailable evidence becomes accessible and appropriately qualified.
+8. Affected physiological features and prepared scores become available.
+9. Contiguous eligible windows change episode grouping and ranking.
+10. Overview, Monitoring, D2 and D3 reflect the revised evidence state.
+
+Additionally include:
+
+- A genuine acquisition gap that remains unresolved after recovery.
+- A modality-specific quality failure that does not invalidate all measurements.
+- An accepted ECG observation with unavailable M1 evidence due to the PPG gate.
+- An archive-only recovery example that changes custody but not physiological measurements or scores.
+
+Define exact before-and-after intervals, source states, feature records, score records, episode memberships, ranking changes, coverage calculations and evidence revisions.
+
+Do not generate replacement samples for genuinely unrecorded intervals.
+
+The recovery mechanism should provide one of the strongest interconnected demonstrations of the entire project.
+
+## 14. Shared evidence model and fixture contracts
+
+All data must belong to one authoritative shared evidence model.
+
+Define consistent machine-readable records for:
+
+- Patient and monitoring course.
+- Recording sources and configurations.
+- Clock mappings.
+- Recording blocks and inventory extents.
+- Receipt and availability states.
+- Physiological observations and support intervals.
+- Quality decisions.
+- Assessments and named references.
+- Personalized observations.
+- Model configurations and minute-level scores.
+- Episode rules and derived groups.
+- Clinical source documents.
+- Assertions and clinical occurrences.
+- Evidence revisions.
+- Investigations and handoff artifacts.
+- Presenter-controlled scenario transitions.
+
+Use stable IDs, consistent timestamps, explicit units, source references and version relationships.
+
+Define one canonical representation of time intervals, preferably half-open intervals `[start, end)`, and a consistent minute-grid anchor.
+
+Distinguish event time, documentation time, arrival time and available-as-of time.
+
+Derived summaries, episode memberships, coverage statistics, comparisons and rankings should have a single authoritative calculation contract.
+
+Do not create separate per-page datasets, duplicated numerical truths or independently authored answers that contradict the underlying records.
+
+Preserve the blueprint's distinction between:
+
+- Recording existence.
+- Processing access.
+- Archive verification.
+- Actual sample support.
+- Feature acceptance.
+- Reference compatibility.
+- Model applicability.
+- Qualifying-window coverage.
+- Episode grouping span.
+
+Specify explicit denominators and interval union/intersection behavior wherever relevant.
+
+## 15. Dataset-to-visualization mapping
+
+Review every major visualization, interaction and functional area in Stages 1 and 2.
+
+For each, identify:
+
+- Required underlying records.
+- Relevant shared fixture fields.
+- Default data scope.
+- Meaningful variation visible to the user.
+- Computed values and source links.
+- Available interactions.
+- Expected state changes.
+- Dependencies on other application functionalities.
+
+Pay particular attention to:
+
+- Overview's immediate visual impact.
+- Multi-day synchronized physiological charts.
+- Realistic live waveforms.
+- Historical interval drill-down.
+- Assessment comparison visualizations.
+- Ranked learned-episode queues.
+- Margin visualization and feature inspection.
+- Clinical timeline markers.
+- D1 source-span highlighting.
+- D2 numerical findings and supporting visualizations.
+- D3 evidence selection and handoff composition.
+- Recording continuity and coverage visualization.
+- Before-and-after recovery visualization.
+- Evidence lineage and revision inspection.
+
+Ensure each visualization has a genuine informational purpose.
+
+Keep the actual experimental results in the blueprint's research and validation basis distinct from the fictional patient dataset. Do not convert experimental accuracy figures into patient-level clinical claims or monitoring KPIs.
+
+## 16. Construct the interconnected demonstration sequence
+
+Develop one compelling, coherent end-to-end demonstration rather than a collection of disconnected feature tours.
+
+Establish the default application state so that the initial screen is already populated and visually impressive.
+
+The demonstration should progressively reveal:
+
+1. The patient's monitoring course and immediate clinical context.
+2. Live and historical multimodal physiological evidence.
+3. Personalized physiological assessment and comparison.
+4. Learned physiological episode discovery and deterministic review.
+5. Source-linked clinical documentation and D1.
+6. Contextual evidence investigation through D2.
+7. Recording interruption, original-record recovery and downstream evidence changes.
+8. Independent longitudinal synthesis and handoff through D3.
+
+Specify the exact patient intervals, selected episodes, clinical documents, investigations and recovery events used during the walkthrough.
+
+For every major demonstration interaction, establish:
+
+- Starting application state.
+- User action.
+- Expected visible result.
+- Relevant state mutation.
+- Downstream consequences.
+- Technical contribution being demonstrated.
+- Why the interaction is valuable to a clinician.
+
+Design a concise primary walkthrough of approximately 8–12 minutes, with additional technical exploration available if mentors have more time.
+
+The primary demonstration should communicate the complete solution without requiring lengthy verbal explanations.
+
+Define a deterministic presenter reset, accelerated assessment replay and controlled recovery transition consistent with Stages 1 and 2.
+
+Ensure the entire walkthrough can be completed without restarting the application.
+
+## 17. Numerical and logical verification
+
+Before finalizing Stage 3, programmatically verify the constructed dataset wherever possible.
+
+Do not rely solely on visual or manual inspection.
+
+Verify:
+
+- Chronological consistency and valid interval boundaries.
+- Physiological plausibility and unit consistency.
+- Assessment constituent values and reference calculations.
+- Signed physiological differences.
+- Model input-vector construction.
+- Score eligibility and unavailable states.
+- Episode grouping, splitting and merging.
+- Cumulative, peak and mean margins.
+- Alternate ranking orders.
+- Deterministic rule results.
+- Coverage denominators and interval-union calculations.
+- Before-and-after recording recovery changes.
+- Clinical source-span correctness.
+- Clinical occurrence deduplication.
+- Documentary action-status and temporal semantics.
+- D2 expected numerical results.
+- D3 evidence-selection consistency.
+- Referential integrity between shared records.
+- Reference epoch and evidence revision consistency.
+- Preservation of saved as-used artifact revisions.
+- Consistency between historical trends, waveform-generation parameters and prepared features.
+
+Use Python or another suitable local execution environment to perform these checks.
+
+Correct discovered inconsistencies before delivering the final output.
+
+The resulting fixtures should be sufficiently complete and verified that Codex can concentrate on building the frontend rather than debugging contradictory scenario data.
+
+## 18. Required deliverables
+
+Produce a consolidated, authoritative Stage 3 package.
+
+### Deliverable 1
+
+`STAGE_3_Patient_Journey_Shared_Dataset_and_Demonstration.md`
+
+Include:
+
+1. Selected patient profile and clinical context.
+2. Complete master chronology.
+3. Physiological data-generation specification.
+4. Assessment and personal reference specifications.
+5. M1 and deterministic episode scenarios.
+6. Clinical source documents and D1 scenarios.
+7. D2 investigation specifications and expected results.
+8. D3 handoff specifications.
+9. Recording recovery and evidence revision scenarios.
+10. Shared fixture contract.
+11. Dataset-to-visualization mapping.
+12. End-to-end demonstration choreography.
+13. Verification results.
+14. Relevant scientific and clinical references.
+
+### Deliverable 2
+
+A compact machine-readable fixture package containing the actual shared scenario data, source documents, generation parameters, expected calculation results and evidence-state transitions.
+
+Use a small number of logically organized JSON or other appropriate structured files.
+
+Where generating large repetitive datasets is necessary, supply a deterministic, executable fixture-generation script and the resulting compact dataset where practical.
+
+Avoid excessive duplication between the Markdown specification and machine-readable fixtures.
+
+The fixture package must be directly reusable during frontend implementation.
+
+### Deliverable 3
+
+A lightweight numerical and structural verification script, together with its actual verification results.
+
+This is fixture verification, not a new testing framework or backend implementation project.
+
+Package the deliverables together for convenient transfer into Stage 4.
+
+## 19. Working constraints
+
+- Do not implement the frontend at this stage.
+- Do not invoke Codex.
+- Do not reopen the decisions established in Stages 1 and 2.
+- Do not introduce additional application pages, major functionalities or research directions.
+- Do not build production backend infrastructure, train models or integrate external services.
+- Do not create numerous patient scenarios when one rich interconnected course can demonstrate the required capabilities.
+- Do not create unnecessarily massive raw waveform datasets.
+- Do not divide Stage 3 into a rabbit hole of additional planning stages.
+- Do not leave critical numerical or scenario decisions for Codex to invent later.
+- Do not compromise premium visual potential, clinical coherence or demonstrable functionality merely to simplify the work.
+- Respect the limited implementation time and Codex usage budget.
+- Keep straightforward manual tasks outside Codex wherever possible.
+- Do not misrepresent fictional demonstration data, prepared model outputs or generated waveforms as real clinical recordings or experimental results.
+
+I do not want surface-level analysis, generic recommendations, exaggerated concerns, unnecessary alternatives or speculative lists of potential issues.
+
+Research thoroughly, reason deeply, make appropriate decisions and produce one selected, coherent, complete solution.
+
+Resolve genuine inconsistencies constructively. Do not turn the final document into an exhaustive list of warnings, limitations or pending tasks.
+
+The final output should establish exactly what is required to make the frontend sophisticated, clinically meaningful, interconnected and highly demonstrable.
+
+**Complete Stage 3 in its entirety. Do not merely provide a plan for completing Stage 3.**

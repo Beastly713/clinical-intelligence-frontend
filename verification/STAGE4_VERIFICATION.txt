@@ -1,0 +1,10 @@
+Stage 4 actual executed local verification
+v22.16.0
+PASS: 14927 engine checks across six checkpoints and interactive edge cases (numeric tolerance 0.001001 for rounding only).
+PASS: 11 additional document-review and artifact-version checks.
+PASS: 57 waveform checks (repeatability, sample access, recovery, gap retention, EDA and ECG consistency).
+PASS: 32,500 assertions across 4,365 minute records, 6 snapshots, 10 question recipes, 32 source assertions.
+Scope: fixture integrity and arithmetic only; not clinical validation, DSP or deployed model testing.
+PASS: input scenario, observations, DOC15, waveform reader and oracle byte-identical to Stage 3.
+PASS: TypeScript public engine declarations and data.ts raw-import adapter checked with a local module shim (not full Vite dependency build).
+Static visual compositions rendered via Chromium at 1440x900 and visually inspected. React UI, npm dependency installation and browser interaction tests remain implementation tasks.
